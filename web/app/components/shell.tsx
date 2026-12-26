@@ -17,6 +17,8 @@ const NAV = [
 
 export function Shell({ children, active }: { children: React.ReactNode; active: string }) {
   const [user, setUser] = useState<User | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+
   useEffect(() => {
     if (!localStorage.getItem('kpisys_token')) { window.location.replace('/login'); return; }
     const raw = localStorage.getItem('kpisys_user');
@@ -39,9 +41,54 @@ export function Shell({ children, active }: { children: React.ReactNode; active:
     location.href = '/login';
   }
 
+  function navigate(href: string) {
+    setMenuOpen(false);
+    if (location.pathname !== href) location.href = href;
+  }
+
   return (
     <div className="app">
-      <aside className="sidebar">
+      {/* Mobile sticky topbar */}
+      <header className="mobile-header">
+        <a className="mobile-brand" href="/">
+          <CoffeeLogo size={32} variant="dark" />
+          <div>
+            <div className="mobile-brand-name">Kopi Nusantara Jaya</div>
+            <div className="mobile-brand-sub">{active} · {roleLabel}</div>
+          </div>
+        </a>
+        <button
+          type="button"
+          className="mobile-menu-btn"
+          aria-label={menuOpen ? 'Tutup menu' : 'Buka menu'}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((v) => !v)}
+        >
+          {menuOpen ? (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          ) : (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <line x1="4" y1="7" x2="20" y2="7" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="17" x2="20" y2="17" />
+            </svg>
+          )}
+        </button>
+      </header>
+
+      {/* Mobile backdrop */}
+      {menuOpen && (
+        <div
+          className="mobile-backdrop"
+          onClick={() => setMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside className={'sidebar ' + (menuOpen ? 'open' : '')}>
         <a className="brand" href="/">
           <CoffeeLogo size={36} variant="dark" />
           <div className="brand-name">
@@ -57,7 +104,7 @@ export function Shell({ children, active }: { children: React.ReactNode; active:
               type="button"
               title={label}
               className={active === label ? 'active' : ''}
-              onClick={() => { if (location.pathname !== href) location.href = href; }}
+              onClick={() => navigate(href)}
             >
               <i className="nav-icon"><NavIcon name={label} /></i>
               <span>{label}</span>

@@ -1687,27 +1687,42 @@ textarea.input {
   line-height: 1.5;
 }
 
+/* Mobile header & drawer (hidden on desktop) */
+.mobile-header {
+  display: none;
+}
+
+.mobile-backdrop {
+  display: none;
+}
+
 /* Responsive */
 @media (max-width: 1020px) {
   .login-page {
     grid-template-columns: 1fr;
   }
   .login-hero {
-    padding: 36px 28px;
-    gap: 28px;
+    padding: 22px 20px;
+    gap: 10px;
   }
-  .login-hero-title {
-    font-size: 32px;
+  .login-hero-title,
+  .login-hero-desc,
+  .login-hero-foot {
+    display: none;
   }
   .login-hero::after {
     display: none;
+  }
+  .login-form-side {
+    padding: 22px 16px 32px;
+    align-content: start;
   }
   .section-grid {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 950px) {
+@media (max-width: 950px) and (min-width: 769px) {
   .sidebar {
     width: 72px;
     flex-basis: 72px;
@@ -1748,26 +1763,143 @@ textarea.input {
   }
 }
 
-@media (max-width: 650px) {
+@media (max-width: 768px) {
+  .app {
+    flex-direction: column;
+  }
+  .mobile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--sidebar-bg);
+    border-bottom: 1px solid var(--line);
+    padding: 11px 16px;
+  }
+  .mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: inherit;
+    min-width: 0;
+  }
+  .mobile-brand-name {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--espresso);
+    line-height: 1.15;
+  }
+  .mobile-brand-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+  .mobile-menu-btn {
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--espresso);
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .mobile-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(31, 25, 22, 0.42);
+    backdrop-filter: blur(2px);
+    z-index: 45;
+  }
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 268px;
+    z-index: 50;
+    transform: translateX(-100%);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: var(--shadow-pop);
+  }
+  .sidebar.open {
+    transform: translateX(0);
+  }
   .main {
-    padding: 18px 14px;
+    padding: 18px 14px 36px;
   }
   .topbar {
     flex-direction: column;
     align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .title,
+  .dashboard-heading .title {
+    font-size: 24px;
   }
   .grid4 {
     grid-template-columns: 1fr 1fr;
-    gap: 9px;
+    gap: 10px;
+  }
+  .stat {
+    padding: 14px 15px;
+    min-height: 102px;
+  }
+  .stat-value {
+    font-size: 24px;
+  }
+  .grade-chart-body {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 18px;
+    padding: 8px 16px 12px;
+  }
+  .table-toolbar {
+    padding: 15px 16px;
+  }
+  .table-toolbar-controls {
+    width: 100%;
+  }
+  .search-wrap {
+    width: 100%;
+  }
+  .filter-chips {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .filter-chip {
+    flex: 1;
+    text-align: center;
+  }
+  .table th,
+  .table td {
+    padding: 12px 14px;
   }
   .form-grid {
     grid-template-columns: 1fr;
   }
-  .demo-login-options {
-    grid-template-columns: 1fr;
-  }
   .login-card {
-    padding: 26px 22px;
+    padding: 24px 20px;
+    border-radius: 16px;
+  }
+  .demo-login-options {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+  .demo-login-option {
+    padding: 9px 8px;
+    gap: 5px;
+  }
+  .demo-login-option small {
+    display: none;
   }
   .personal-focus {
     flex-direction: column;
@@ -1776,11 +1908,28 @@ textarea.input {
   .outlet-row {
     grid-template-columns: 1fr 1fr;
   }
+  .kpi-input-card {
+    padding: 16px;
+  }
+  .kpi-card-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .kpi-card-field .input {
+    width: 100% !important;
+  }
   .kpi-card-btns {
     margin-left: 0;
     width: 100%;
   }
   .kpi-card-btns .btn {
+    flex: 1;
+  }
+  .modal {
+    padding: 20px 18px;
+    border-radius: 14px;
+  }
+  .modal-foot .btn {
     flex: 1;
   }
 }
