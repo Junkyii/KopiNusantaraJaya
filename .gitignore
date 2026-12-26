@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+
+server/vendor/
+server/storage/framework/
+server/storage/logs/
+server/.phpunit.result.cache
+server/database/*.sqlite
+
+web/node_modules/
+web/.next/
+web/out/
+web/.env*
+
+*.tsbuildinfo
