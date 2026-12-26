@@ -8,6 +8,7 @@ import '../globals.css';
 type Role = 'hrd' | 'manager' | 'employee';
 type ChartView = 'distribution' | 'scores';
 type SortKey = 'score' | 'name';
+type GradeFilter = 'ALL' | 'A' | 'B' | 'CD';
 
 function statusLabel(s: string) {
   return s === 'APPROVED' ? 'Disetujui' : s === 'DRAFT' ? 'Belum submit' : s === 'MIXED' ? 'Sebagian direview' : 'Dalam review';
@@ -166,6 +167,7 @@ export function DashboardContent() {
   const [chartView, setChartView] = useState<ChartView>('distribution');
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState<SortKey>('score');
+  const [gradeFilter, setGradeFilter] = useState<GradeFilter>('ALL');
   const [targetModalOpen, setTargetModalOpen] = useState(false);
   const [feedbackTarget, setFeedbackTarget] = useState<DashboardTeamRow | null>(null);
   const [toast, setToast] = useState('');
@@ -189,37 +191,42 @@ export function DashboardContent() {
 
   const filteredPeople = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const byGrade = gradeFilter === 'ALL'
+      ? people
+      : gradeFilter === 'CD'
+        ? people.filter((p) => p.grade === 'C' || p.grade === 'D')
+        : people.filter((p) => p.grade === gradeFilter);
     const list = q
-      ? people.filter((p) =>
+      ? byGrade.filter((p) =>
           p.employee.name.toLowerCase().includes(q) ||
           (p.employee.position ?? '').toLowerCase().includes(q) ||
           p.grade.toLowerCase() === q
         )
-      : [...people];
+      : [...byGrade];
     if (sortBy === 'score') list.sort((a, b) => b.total_score - a.total_score);
     else list.sort((a, b) => a.employee.name.localeCompare(b.employee.name, 'id'));
     return list;
-  }, [people, search, sortBy]);
+  }, [people, search, sortBy, gradeFilter]);
 
-  const metrics: [string, string | number, string, boolean][] = role === 'hrd'
+  const metrics: { label: string; value: string | number; note: string; pos?: boolean; featured?: boolean; progress?: number }[] = role === 'hrd'
     ? [
-        ['Total pegawai', s.total, 'Dalam periode aktif', false],
-        ['Rata-rata skor', Number(s.average_score ?? 0).toFixed(1), 'Skor seluruh organisasi', true],
-        ['Perlu review', s.pending_review, 'Menunggu tindakan', false],
-        ['Grade terbanyak', topGrade, 'Distribusi periode ini', true],
+        { label: 'Total pegawai', value: s.total, note: 'Dalam periode aktif' },
+        { label: 'Rata-rata skor', value: Number(s.average_score ?? 0).toFixed(1), note: 'Skor seluruh organisasi', featured: true },
+        { label: 'Perlu review', value: s.pending_review, note: 'Menunggu tindakan' },
+        { label: 'Grade terbanyak', value: topGrade, note: 'Distribusi periode ini', pos: true },
       ]
     : role === 'manager'
       ? [
-          ['Anggota tim', s.total, 'Dalam periode aktif', false],
-          ['Sudah submit', s.filled, `${completion}% dari total tim`, true],
-          ['Menunggu review', s.pending_review, 'Perlu perhatian', false],
-          ['Rata-rata skor', Number(s.average_score ?? 0).toFixed(1), 'Skor sementara', true],
+          { label: 'Anggota tim', value: s.total, note: 'Dalam periode aktif' },
+          { label: 'Sudah submit', value: s.filled, note: `${completion}% dari total tim`, pos: true, progress: completion },
+          { label: 'Menunggu review', value: s.pending_review, note: 'Perlu perhatian' },
+          { label: 'Rata-rata skor', value: Number(s.average_score ?? 0).toFixed(1), note: 'Skor sementara', featured: true },
         ]
       : [
-          ['KPI ditetapkan', s.total, 'Target periode aktif', false],
-          ['Sudah diisi', s.filled, `${completion}% selesai`, true],
-          ['Status evaluasi', s.pending_review ? 'Review' : 'Aman', s.pending_review ? 'Ada capaian menunggu review' : 'Tidak ada tindakan', !s.pending_review],
-          ['Skor saya', Number(personal?.total_score ?? s.average_score ?? 0).toFixed(1), 'Skor sementara', true],
+          { label: 'KPI ditetapkan', value: s.total, note: 'Target periode aktif' },
+          { label: 'Sudah diisi', value: s.filled, note: `${completion}% selesai`, pos: true, progress: completion },
+          { label: 'Status evaluasi', value: s.pending_review ? 'Review' : 'Aman', note: s.pending_review ? 'Ada capaian menunggu review' : 'Tidak ada tindakan', pos: !s.pending_review },
+          { label: 'Skor saya', value: Number(personal?.total_score ?? s.average_score ?? 0).toFixed(1), note: 'Skor sementara', featured: true },
         ];
 
   return (
@@ -253,19 +260,18 @@ export function DashboardContent() {
       )}
 
       <div className="grid4">
-        {metrics.map(([label, value, note, pos]) => (
-          <div className="card stat stat-modern" key={label}>
+        {metrics.map((m) => (
+          <div className={'card stat stat-modern ' + (m.featured ? 'featured' : '')} key={m.label}>
             <div className="stat-top">
-              <span>{label}</span>
-              <span className="stat-icon-badge" aria-hidden="true">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
-                  <polyline points="16 7 22 7 22 13" />
-                </svg>
-              </span>
+              <span>{m.label}</span>
             </div>
-            <div className="stat-value">{value}</div>
-            <div className={'stat-note ' + (pos ? 'pos' : '')}>{note}</div>
+            <div className="stat-value">{m.value}</div>
+            {m.progress !== undefined ? (
+              <div className="stat-mini-bar" aria-hidden="true">
+                <div style={{ width: `${m.progress}%` }} />
+              </div>
+            ) : null}
+            <div className={'stat-note ' + (m.pos ? 'pos' : '')}>{m.note}</div>
           </div>
         ))}
       </div>
@@ -400,6 +406,18 @@ export function DashboardContent() {
               </p>
             </div>
             <div className="table-toolbar-controls">
+              <div className="filter-chips" role="group" aria-label="Filter grade">
+                {(['ALL', 'A', 'B', 'CD'] as const).map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    className={'filter-chip ' + (gradeFilter === g ? 'active' : '')}
+                    onClick={() => setGradeFilter(g)}
+                  >
+                    {g === 'ALL' ? 'Semua' : g === 'CD' ? 'C & D' : `Grade ${g}`}
+                  </button>
+                ))}
+              </div>
               <div className="search-wrap">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="11" cy="11" r="8" />
