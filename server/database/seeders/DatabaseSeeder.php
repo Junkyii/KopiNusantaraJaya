@@ -15,8 +15,9 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $sales = Department::create(['name' => 'Sales & Commercial', 'code' => 'SLS']);
-        $marketing = Department::create(['name' => 'Marketing', 'code' => 'MKT']);
+        $this->call(DepartmentSeeder::class);
+        $sales = Department::where('code', 'SLS')->firstOrFail();
+        $marketing = Department::where('code', 'MKT')->firstOrFail();
         $period = Period::create([
             'name' => 'Q1 2026', 'type' => 'QUARTERLY', 'start_date' => '2026-01-01', 'end_date' => '2026-03-31',
             'deadline_input' => '2026-03-20', 'deadline_review' => '2026-03-28', 'status' => 'ACTIVE', 'capping_percent' => 120,

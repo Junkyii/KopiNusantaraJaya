@@ -40,7 +40,7 @@ class DashboardController extends Controller
         $team = KpiAssignment::where('period_id', $period->id)
             ->when($user->role === 'manager', fn ($q) => $q->whereHas('employee', fn ($e) => $e->where('manager_id', $user->employee_id)))
             ->when($user->role === 'employee', fn ($q) => $q->where('employee_id', $user->employee_id))
-            ->with(['employee.department'])
+            ->with(['employee.department', 'kpi'])
             ->get()
             ->groupBy('employee_id')
             ->map(function ($group, $employeeId) {
@@ -57,8 +57,34 @@ class DashboardController extends Controller
                     'grade' => $grade,
                     'status' => $status,
                     'kpi_count' => $group->count(),
+                    'assignments' => $group->map(fn ($a) => [
+                        'id' => $a->id,
+                        'kpi_name' => $a->kpi?->name ?? 'KPI',
+                        'status' => $a->status,
+                        'score' => $a->score,
+                        'note' => $a->note,
+                    ])->values(),
                 ];
             })->values();
+
+        $feedbacks = KpiAssignment::where('period_id', $period->id)
+            ->whereNotNull('note')
+            ->where('note', '!=', '')
+            ->when($user->role === 'manager', fn ($q) => $q->whereHas('employee', fn ($e) => $e->where('manager_id', $user->employee_id)))
+            ->when($user->role === 'employee', fn ($q) => $q->where('employee_id', $user->employee_id))
+            ->with(['employee', 'kpi'])
+            ->orderByDesc('updated_at')
+            ->limit(10)
+            ->get()
+            ->map(fn ($a) => [
+                'assignment_id' => $a->id,
+                'employee_id' => $a->employee_id,
+                'employee_name' => $a->employee?->name ?? '',
+                'kpi_name' => $a->kpi?->name ?? 'KPI',
+                'note' => $a->note,
+                'status' => $a->status,
+                'updated_at' => $a->updated_at,
+            ])->values();
 
         $todos = KpiAssignment::where('period_id', $period->id)
             ->where('status', 'SUBMITTED')
@@ -84,6 +110,7 @@ class DashboardController extends Controller
             'distribution' => $grades,
             'team' => $team,
             'todos' => $todos,
+            'feedbacks' => $feedbacks,
         ]);
     }
 

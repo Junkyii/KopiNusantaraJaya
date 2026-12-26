@@ -34,9 +34,10 @@ class KpiAssignmentController extends Controller
     }
     public function show(KpiAssignment $assignment) { return $assignment->load(['employee','kpi','period','attachments']); }
     public function update(Request $request, KpiAssignment $assignment) {
-        abort_if($assignment->status === 'APPROVED', 422, 'Assignment approved tidak bisa diubah.');
         $user = $request->user();
-        $data=$request->validate(['actual_value'=>'sometimes|numeric|min:0','note'=>'nullable|string','status'=>'sometimes|in:DRAFT,SUBMITTED,REVIEWED,APPROVED']);
+        $data=$request->validate(['actual_value'=>'sometimes|numeric|min:0','note'=>'nullable|string|max:1000','status'=>'sometimes|in:DRAFT,SUBMITTED,REVIEWED,APPROVED']);
+        $onlyNote = array_keys($data) === ['note'] && in_array($user->role, ['hrd', 'manager']);
+        abort_if($assignment->status === 'APPROVED' && ! $onlyNote, 422, 'Assignment approved tidak bisa diubah.');
         if ($user->role === 'employee') {
             abort_unless((int) $assignment->employee_id === (int) $user->employee_id, 403, 'Pegawai hanya bisa mengubah KPI sendiri.');
             if (($data['status'] ?? null) === 'SUBMITTED') {
