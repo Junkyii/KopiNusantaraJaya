@@ -70,8 +70,15 @@ class EmployeeController extends Controller
     }
     public function destroy(Request $request, Employee $employee)
     {
-        abort_unless($request->user()->role === 'hrd', 403, 'Hanya HR yang bisa menghapus pegawai.');
+        $user = $request->user();
+        abort_unless(in_array($user->role, ['hrd', 'manager']), 403, 'Hanya HR atau supervisor yang bisa menghapus pegawai.');
+        if ($user->role === 'manager') {
+            abort_unless((int) $employee->manager_id === (int) $user->employee_id, 403, 'Supervisor hanya bisa menghapus anggota tim sendiri.');
+        }
+        abort_if($employee->id === $user->employee_id, 422, 'Tidak bisa menghapus akun Anda sendiri.');
         abort_if($employee->assignments()->exists(), 422, 'Karyawan masih punya KPI historis, tidak bisa dihapus.');
+        \App\Models\User::where('employee_id', $employee->id)->delete();
+        \App\Models\AuditLog::create(['user_id' => $user->id, 'action' => 'employee.delete', 'target_type' => 'Employee', 'target_id' => $employee->id, 'details' => ['name' => $employee->name]]);
         $employee->delete();
         return response()->noContent();
     }

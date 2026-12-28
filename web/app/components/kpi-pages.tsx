@@ -296,6 +296,21 @@ export function TimPage() {
     }
   }
 
+  async function removeTarget(row: KpiRow) {
+    if (!window.confirm(`Hapus target "${row.kpi?.name ?? 'KPI'}" untuk ${row.employee?.name ?? 'pegawai ini'}?`)) return;
+    setBusyId(row.id);
+    setMsg(null);
+    try {
+      await apiWrite(`${process.env.API_BASE}/assignments/${row.id}`, 'DELETE', undefined, token());
+      setMsg({ type: 'ok', text: `Target "${row.kpi?.name ?? 'KPI'}" berhasil dihapus.` });
+      refresh();
+    } catch (e) {
+      setMsg({ type: 'err', text: e instanceof Error ? e.message : 'Gagal menghapus target.' });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   if (loading) return <div className="muted">Memuat data tim…</div>;
   const allIds = Array.from(grouped.keys());
   const allOpen = allIds.length > 0 && openIds.length === allIds.length;
@@ -412,6 +427,11 @@ export function TimPage() {
                             {(row.status === 'REVIEWED' || row.status === 'APPROVED') && (
                               <button type="button" className="btn sm ghost" disabled={busyId === row.id} onClick={() => review(row, 'DRAFT')}>
                                 Kembalikan
+                              </button>
+                            )}
+                            {row.status === 'DRAFT' && (
+                              <button type="button" className="btn sm danger" disabled={busyId === row.id} onClick={() => removeTarget(row)}>
+                                Hapus
                               </button>
                             )}
                           </div>

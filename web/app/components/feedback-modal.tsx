@@ -35,6 +35,9 @@ export function FeedbackModal({ target, onClose, onSuccess }: FeedbackModalProps
 
   if (!target) return null;
 
+  const selectedAssignment = assignments.find((a) => String(a.id) === assignmentId);
+  const hasExistingNote = Boolean(selectedAssignment?.note);
+
   function handleKpiChange(nextId: string) {
     setAssignmentId(nextId);
     const found = assignments.find((a) => String(a.id) === nextId);
@@ -61,6 +64,24 @@ export function FeedbackModal({ target, onClose, onSuccess }: FeedbackModalProps
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan feedback.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDeleteFeedback() {
+    if (!assignmentId) return;
+    if (!window.confirm('Hapus feedback pada indikator KPI ini?')) return;
+
+    const token = localStorage.getItem('kpisys_token') ?? '';
+    setSaving(true);
+    setError('');
+    try {
+      await apiWrite(`${process.env.API_BASE}/assignments/${assignmentId}`, 'PATCH', { note: null }, token);
+      onSuccess(`Feedback untuk ${target?.employee.name ?? 'pegawai'} berhasil dihapus.`);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal menghapus feedback.');
     } finally {
       setSaving(false);
     }
@@ -132,13 +153,20 @@ export function FeedbackModal({ target, onClose, onSuccess }: FeedbackModalProps
           </>
         )}
 
-        <div className="modal-foot">
-          <button type="button" className="btn ghost" onClick={onClose} disabled={saving}>
-            Batal
-          </button>
-          <button type="submit" className="btn orange" disabled={saving || assignments.length === 0}>
-            {saving ? 'Menyimpan…' : 'Simpan feedback'}
-          </button>
+        <div className="modal-foot" style={{ justifyContent: hasExistingNote ? 'space-between' : 'flex-end' }}>
+          {hasExistingNote && (
+            <button type="button" className="btn danger" onClick={handleDeleteFeedback} disabled={saving}>
+              Hapus feedback
+            </button>
+          )}
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="btn ghost" onClick={onClose} disabled={saving}>
+              Batal
+            </button>
+            <button type="submit" className="btn orange" disabled={saving || assignments.length === 0}>
+              {saving ? 'Menyimpan…' : 'Simpan feedback'}
+            </button>
+          </div>
         </div>
       </form>
     </div>

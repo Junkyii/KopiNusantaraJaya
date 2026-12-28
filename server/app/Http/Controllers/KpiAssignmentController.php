@@ -36,6 +36,9 @@ class KpiAssignmentController extends Controller
     public function update(Request $request, KpiAssignment $assignment) {
         $user = $request->user();
         $data=$request->validate(['actual_value'=>'sometimes|numeric|min:0','note'=>'nullable|string|max:1000','status'=>'sometimes|in:DRAFT,SUBMITTED,REVIEWED,APPROVED']);
+        if (array_key_exists('note', $data) && trim((string) $data['note']) === '') {
+            $data['note'] = null;
+        }
         $onlyNote = array_keys($data) === ['note'] && in_array($user->role, ['hrd', 'manager']);
         abort_if($assignment->status === 'APPROVED' && ! $onlyNote, 422, 'Assignment approved tidak bisa diubah.');
         if ($user->role === 'employee') {

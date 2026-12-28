@@ -76,6 +76,21 @@ export function PeriodePage() {
     }
   }
 
+  async function deletePeriod(period: PeriodRow) {
+    if (!window.confirm(`Hapus periode "${period.name}"?`)) return;
+    setBusyId(period.id);
+    setMsg(null);
+    try {
+      await apiWrite(`${process.env.API_BASE}/periods/${period.id}`, 'DELETE', undefined, token());
+      setMsg({ type: 'ok', text: `Periode "${period.name}" berhasil dihapus.` });
+      load();
+    } catch (e) {
+      setMsg({ type: 'err', text: e instanceof Error ? e.message : 'Gagal menghapus periode.' });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   const pill: Record<string, string> = { DRAFT: 'red', ACTIVE: 'green', REVIEW: 'orange', CLOSED: 'muted' };
 
   return (
@@ -154,6 +169,11 @@ export function PeriodePage() {
                       {p.status !== 'CLOSED' && (
                         <button type="button" className="btn sm ghost" disabled={busyId === p.id} onClick={() => setStatus(p, 'CLOSED')}>
                           Tutup
+                        </button>
+                      )}
+                      {p.status === 'DRAFT' && (
+                        <button type="button" className="btn sm danger" disabled={busyId === p.id} onClick={() => deletePeriod(p)}>
+                          Hapus
                         </button>
                       )}
                     </div>
@@ -465,6 +485,21 @@ export function LibraryPage() {
     }
   }
 
+  async function deleteKpi(kpi: KpiRow) {
+    if (!window.confirm(`Hapus indikator "${kpi.name}"?`)) return;
+    setBusyId(kpi.id);
+    setMsg(null);
+    try {
+      await apiWrite(`${process.env.API_BASE}/kpis/${kpi.id}`, 'DELETE', undefined, token());
+      setMsg({ type: 'ok', text: `Indikator "${kpi.name}" berhasil dihapus.` });
+      load();
+    } catch (e) {
+      setMsg({ type: 'err', text: e instanceof Error ? e.message : 'Gagal menghapus indikator.' });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return (
     <div>
       <div className="topbar">
@@ -547,9 +582,14 @@ export function LibraryPage() {
                     </span>
                   </td>
                   <td style={{ textAlign: 'right' }}>
-                    <button type="button" className="btn sm ghost" disabled={busyId === row.id} onClick={() => toggleActive(row)}>
-                      {row.is_active ? 'Nonaktifkan' : 'Aktifkan'}
-                    </button>
+                    <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                      <button type="button" className="btn sm ghost" disabled={busyId === row.id} onClick={() => toggleActive(row)}>
+                        {row.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                      </button>
+                      <button type="button" className="btn sm danger" disabled={busyId === row.id} onClick={() => deleteKpi(row)}>
+                        Hapus
+                      </button>
+                    </div>
                   </td>
                 </tr>
               )) : (
@@ -621,6 +661,21 @@ export function PengaturanPage() {
       loadEmployees();
     } catch (e) {
       setMsg({ type: 'err', text: e instanceof Error ? e.message : 'Gagal mengubah status.' });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function deleteEmployee(emp: EmployeeRow) {
+    if (!window.confirm(`Hapus pegawai "${emp.name}" beserta akun login-nya?`)) return;
+    setBusyId(emp.id);
+    setMsg(null);
+    try {
+      await apiWrite(`${process.env.API_BASE}/employees/${emp.id}`, 'DELETE', undefined, token());
+      setMsg({ type: 'ok', text: `Pegawai "${emp.name}" berhasil dihapus.` });
+      loadEmployees();
+    } catch (e) {
+      setMsg({ type: 'err', text: e instanceof Error ? e.message : 'Gagal menghapus pegawai.' });
     } finally {
       setBusyId(null);
     }
@@ -719,9 +774,14 @@ export function PengaturanPage() {
                     </span>
                   </td>
                   <td style={{ textAlign: 'right' }}>
-                    <button type="button" className="btn sm ghost" disabled={busyId === emp.id} onClick={() => toggleActive(emp)}>
-                      {emp.is_active ? 'Nonaktifkan' : 'Aktifkan'}
-                    </button>
+                    <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                      <button type="button" className="btn sm ghost" disabled={busyId === emp.id} onClick={() => toggleActive(emp)}>
+                        {emp.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                      </button>
+                      <button type="button" className="btn sm danger" disabled={busyId === emp.id} onClick={() => deleteEmployee(emp)}>
+                        Hapus
+                      </button>
+                    </div>
                   </td>
                 </tr>
               )) : (

@@ -23,7 +23,10 @@ class KpiController extends Controller
         return $kpi;
     }
     public function destroy(Request $request, Kpi $kpi) {
-        abort_unless(in_array($request->user()->role, ['hrd', 'manager']), 403, 'Hanya HR atau supervisor yang bisa menonaktifkan indikator.');
-        $kpi->update(['is_active'=>false]); return response()->noContent();
+        abort_unless(in_array($request->user()->role, ['hrd', 'manager']), 403, 'Hanya HR atau supervisor yang bisa menghapus indikator.');
+        abort_if($kpi->assignments()->exists(), 422, 'Indikator sudah dipakai pada penilaian, gunakan tombol Nonaktifkan.');
+        \App\Models\AuditLog::create(['user_id' => $request->user()->id, 'action' => 'kpi.delete', 'target_type' => 'Kpi', 'target_id' => $kpi->id, 'details' => ['code' => $kpi->code, 'name' => $kpi->name]]);
+        $kpi->delete();
+        return response()->noContent();
     }
 }
