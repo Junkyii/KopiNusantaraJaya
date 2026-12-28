@@ -32,6 +32,29 @@ function barColor(score: number) {
   return '#ad4d3b';
 }
 
+function capaianPresets(row: KpiRow) {
+  const target = Number(row.target_value || 0);
+  const unit = row.kpi?.unit ?? '';
+  const fmt = (mult: number) => {
+    const val = Math.round(target * mult * 10) / 10;
+    return Number.isInteger(val) ? String(val) : String(val);
+  };
+  if (row.kpi?.kpi_type === 'MINIMIZE') {
+    return [
+      { label: `Sangat Efisien / Zero Waste (${fmt(0.8)} ${unit})`.trim(), value: fmt(0.8) },
+      { label: `Sesuai Standar Outlet (${fmt(1)} ${unit})`.trim(), value: fmt(1) },
+      { label: `Batas Toleransi Shift (${fmt(1.15)} ${unit})`.trim(), value: fmt(1.15) },
+      { label: `Perlu Evaluasi (${fmt(1.35)} ${unit})`.trim(), value: fmt(1.35) },
+    ];
+  }
+  return [
+    { label: `Perlu Bimbingan Bar (${fmt(0.7)} ${unit})`.trim(), value: fmt(0.7) },
+    { label: `Cukup / Standar Shift (${fmt(0.85)} ${unit})`.trim(), value: fmt(0.85) },
+    { label: `Sesuai Target Outlet (${fmt(1)} ${unit})`.trim(), value: fmt(1) },
+    { label: `Melampaui Target / Best Shift (${fmt(1.15)} ${unit})`.trim(), value: fmt(1.15) },
+  ];
+}
+
 function useRows() {
   const [rows, setRows] = useState<KpiRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -209,17 +232,30 @@ export function KpiSayaPage() {
             )}
 
             <div className="kpi-card-actions">
-              <div className="kpi-card-field">
-                <label htmlFor={`actual-${row.id}`}>Realisasi ({row.kpi?.unit ?? ''})</label>
-                <input
-                  id={`actual-${row.id}`}
-                  className="input tabular"
-                  style={{ width: 150, padding: '8px 11px' }}
-                  placeholder="Masukkan nilai…"
-                  value={values[row.id] ?? String(row.actual_value ?? '')}
-                  onChange={(e) => setValues((prev) => ({ ...prev, [row.id]: e.target.value }))}
-                  disabled={row.status === 'APPROVED'}
-                />
+              <div className="kpi-card-field" style={{ flex: '1 1 240px' }}>
+                <label htmlFor={`actual-${row.id}`}>Pilih Capaian ({row.kpi?.unit ?? ''})</label>
+                {(() => {
+                  const presets = capaianPresets(row);
+                  const current = values[row.id] ?? (row.actual_value !== null ? String(row.actual_value) : '');
+                  return (
+                    <select
+                      id={`actual-${row.id}`}
+                      className="select"
+                      style={{ width: '100%' }}
+                      value={current}
+                      onChange={(e) => setValues((prev) => ({ ...prev, [row.id]: e.target.value }))}
+                      disabled={row.status === 'APPROVED'}
+                    >
+                      <option value="">-- Pilih capaian shift / periode --</option>
+                      {current && !presets.some((p) => p.value === current) && (
+                        <option value={current}>Nilai tercatat: {current} {row.kpi?.unit ?? ''}</option>
+                      )}
+                      {presets.map((p) => (
+                        <option key={p.label} value={p.value}>{p.label}</option>
+                      ))}
+                    </select>
+                  );
+                })()}
               </div>
 
               <div className="kpi-card-field">
@@ -269,6 +305,7 @@ export function TimPage() {
   const [openIds, setOpenIds] = useState<number[]>([]);
   const [targetModalOpen, setTargetModalOpen] = useState(false);
   const [confirmRow, setConfirmRow] = useState<KpiRow | null>(null);
+  const [teamValues, setTeamValues] = useState<Record<number, string>>({});
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
 
@@ -281,6 +318,21 @@ export function TimPage() {
 
   function toggleEmployee(id: number) {
     setOpenIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  async function saveTeamActual(row: KpiRow, val: string) {
+    if (!val) return;
+    setBusyId(row.id);
+    setMsg(null);
+    try {
+      await apiWrite(`${process.env.API_BASE}/assignments/${row.id}`, 'PATCH', { actual_value: Number(val) }, token());
+      setMsg({ type: 'ok', text: `Capaian "${row.kpi?.name ?? 'KPI'}" untuk ${row.employee?.name ?? 'pegawai'} disimpan.` });
+      refresh();
+    } catch (e) {
+      setMsg({ type: 'err', text: e instanceof Error ? e.message : 'Gagal menyimpan capaian.' });
+    } finally {
+      setBusyId(null);
+    }
   }
 
   async function review(row: KpiRow, status: string) {
@@ -411,7 +463,37 @@ export function TimPage() {
                         </td>
                         <td className="tabular">{row.target_value}</td>
                         <td className="tabular">{row.weight}%</td>
-                        <td className="tabular">{row.actual_value ?? '—'}</td>
+                        <td>
+                          {row.status === 'APPROVED' ? (
+                            <span className="tabular">{row.actual_value ?? '—'}</span>
+                          ) : (
+                            (() => {
+                              const presets = capaianPresets(row);
+                              const current = teamValues[row.id] ?? (row.actual_value !== null ? String(row.actual_value) : '');
+                              return (
+                                <select
+                                  className="select"
+                                  style={{ minWidth: 205, padding: '6px 9px', fontSize: 11.5 }}
+                                  value={current}
+                                  disabled={busyId === row.id}
+                                  onChange={(e) => {
+                                    const next = e.target.value;
+                                    setTeamValues((prev) => ({ ...prev, [row.id]: next }));
+                                    if (next) saveTeamActual(row, next);
+                                  }}
+                                >
+                                  <option value="">-- Beri capaian --</option>
+                                  {current && !presets.some((p) => p.value === current) && (
+                                    <option value={current}>{current} {row.kpi?.unit ?? ''}</option>
+                                  )}
+                                  {presets.map((p) => (
+                                    <option key={p.label} value={p.value}>{p.label}</option>
+                                  ))}
+                                </select>
+                              );
+                            })()
+                          )}
+                        </td>
                         <td><span className="score">{row.score ?? '—'}</span></td>
                         <td>{statusPill(row.status)}</td>
                         <td>
