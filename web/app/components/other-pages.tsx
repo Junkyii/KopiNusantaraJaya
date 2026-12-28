@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import '../globals.css';
 import { apiGet, apiWrite } from '../lib/api';
+import { ConfirmModal } from './confirm-modal';
 
 type PeriodRow = { id: number; name: string; type: string; start_date: string; end_date: string; deadline_input: string; deadline_review: string; status: string; capping_percent: string };
 type AuditRow = { id: number; action: string; target_type?: string; target_id?: number | null; details: Record<string, unknown> | null; created_at: string; user?: { name: string } | null };
@@ -34,6 +35,7 @@ export function PeriodePage() {
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [confirmPeriod, setConfirmPeriod] = useState<PeriodRow | null>(null);
 
   const token = () => localStorage.getItem('kpisys_token') ?? '';
   const load = () =>
@@ -77,12 +79,12 @@ export function PeriodePage() {
   }
 
   async function deletePeriod(period: PeriodRow) {
-    if (!window.confirm(`Hapus periode "${period.name}"?`)) return;
     setBusyId(period.id);
     setMsg(null);
     try {
       await apiWrite(`${process.env.API_BASE}/periods/${period.id}`, 'DELETE', undefined, token());
       setMsg({ type: 'ok', text: `Periode "${period.name}" berhasil dihapus.` });
+      setConfirmPeriod(null);
       load();
     } catch (e) {
       setMsg({ type: 'err', text: e instanceof Error ? e.message : 'Gagal menghapus periode.' });
@@ -172,7 +174,7 @@ export function PeriodePage() {
                         </button>
                       )}
                       {p.status === 'DRAFT' && (
-                        <button type="button" className="btn sm danger" disabled={busyId === p.id} onClick={() => deletePeriod(p)}>
+                        <button type="button" className="btn sm danger" disabled={busyId === p.id} onClick={() => setConfirmPeriod(p)}>
                           Hapus
                         </button>
                       )}
@@ -186,6 +188,15 @@ export function PeriodePage() {
           </table>
         </div>
       </div>
+
+      <ConfirmModal
+        open={Boolean(confirmPeriod)}
+        title="Hapus periode?"
+        message={`Periode "${confirmPeriod?.name ?? ''}" akan dihapus permanen.`}
+        loading={Boolean(confirmPeriod && busyId === confirmPeriod.id)}
+        onCancel={() => setConfirmPeriod(null)}
+        onConfirm={() => { if (confirmPeriod) deletePeriod(confirmPeriod); }}
+      />
     </div>
   );
 }
@@ -442,6 +453,7 @@ export function LibraryPage() {
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [confirmKpi, setConfirmKpi] = useState<KpiRow | null>(null);
 
   const token = () => localStorage.getItem('kpisys_token') ?? '';
   const load = () =>
@@ -486,12 +498,12 @@ export function LibraryPage() {
   }
 
   async function deleteKpi(kpi: KpiRow) {
-    if (!window.confirm(`Hapus indikator "${kpi.name}"?`)) return;
     setBusyId(kpi.id);
     setMsg(null);
     try {
       await apiWrite(`${process.env.API_BASE}/kpis/${kpi.id}`, 'DELETE', undefined, token());
       setMsg({ type: 'ok', text: `Indikator "${kpi.name}" berhasil dihapus.` });
+      setConfirmKpi(null);
       load();
     } catch (e) {
       setMsg({ type: 'err', text: e instanceof Error ? e.message : 'Gagal menghapus indikator.' });
@@ -586,7 +598,7 @@ export function LibraryPage() {
                       <button type="button" className="btn sm ghost" disabled={busyId === row.id} onClick={() => toggleActive(row)}>
                         {row.is_active ? 'Nonaktifkan' : 'Aktifkan'}
                       </button>
-                      <button type="button" className="btn sm danger" disabled={busyId === row.id} onClick={() => deleteKpi(row)}>
+                      <button type="button" className="btn sm danger" disabled={busyId === row.id} onClick={() => setConfirmKpi(row)}>
                         Hapus
                       </button>
                     </div>
@@ -599,6 +611,15 @@ export function LibraryPage() {
           </table>
         </div>
       </div>
+
+      <ConfirmModal
+        open={Boolean(confirmKpi)}
+        title="Hapus indikator KPI?"
+        message={`Indikator "${confirmKpi?.name ?? ''}" akan dihapus permanen.`}
+        loading={Boolean(confirmKpi && busyId === confirmKpi.id)}
+        onCancel={() => setConfirmKpi(null)}
+        onConfirm={() => { if (confirmKpi) deleteKpi(confirmKpi); }}
+      />
     </div>
   );
 }
@@ -611,6 +632,7 @@ export function PengaturanPage() {
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [confirmEmp, setConfirmEmp] = useState<EmployeeRow | null>(null);
 
   const token = () => localStorage.getItem('kpisys_token') ?? '';
   const loadEmployees = useCallback(
@@ -667,12 +689,12 @@ export function PengaturanPage() {
   }
 
   async function deleteEmployee(emp: EmployeeRow) {
-    if (!window.confirm(`Hapus pegawai "${emp.name}" beserta akun login-nya?`)) return;
     setBusyId(emp.id);
     setMsg(null);
     try {
       await apiWrite(`${process.env.API_BASE}/employees/${emp.id}`, 'DELETE', undefined, token());
       setMsg({ type: 'ok', text: `Pegawai "${emp.name}" berhasil dihapus.` });
+      setConfirmEmp(null);
       loadEmployees();
     } catch (e) {
       setMsg({ type: 'err', text: e instanceof Error ? e.message : 'Gagal menghapus pegawai.' });
@@ -778,7 +800,7 @@ export function PengaturanPage() {
                       <button type="button" className="btn sm ghost" disabled={busyId === emp.id} onClick={() => toggleActive(emp)}>
                         {emp.is_active ? 'Nonaktifkan' : 'Aktifkan'}
                       </button>
-                      <button type="button" className="btn sm danger" disabled={busyId === emp.id} onClick={() => deleteEmployee(emp)}>
+                      <button type="button" className="btn sm danger" disabled={busyId === emp.id} onClick={() => setConfirmEmp(emp)}>
                         Hapus
                       </button>
                     </div>
@@ -791,6 +813,15 @@ export function PengaturanPage() {
           </table>
         </div>
       </div>
+
+      <ConfirmModal
+        open={Boolean(confirmEmp)}
+        title="Hapus pegawai?"
+        message={`Pegawai "${confirmEmp?.name ?? ''}" beserta akun login-nya akan dihapus permanen.`}
+        loading={Boolean(confirmEmp && busyId === confirmEmp.id)}
+        onCancel={() => setConfirmEmp(null)}
+        onConfirm={() => { if (confirmEmp) deleteEmployee(confirmEmp); }}
+      />
     </div>
   );
 }

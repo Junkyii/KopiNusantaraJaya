@@ -14,10 +14,12 @@ export function FeedbackModal({ target, onClose, onSuccess }: FeedbackModalProps
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     if (!target) return;
     setError('');
+    setConfirmDelete(false);
     const list = target.assignments ?? [];
     const first = list[0];
     setAssignmentId(first ? String(first.id) : '');
@@ -71,7 +73,6 @@ export function FeedbackModal({ target, onClose, onSuccess }: FeedbackModalProps
 
   async function handleDeleteFeedback() {
     if (!assignmentId) return;
-    if (!window.confirm('Hapus feedback pada indikator KPI ini?')) return;
 
     const token = localStorage.getItem('kpisys_token') ?? '';
     setSaving(true);
@@ -84,6 +85,7 @@ export function FeedbackModal({ target, onClose, onSuccess }: FeedbackModalProps
       setError(err instanceof Error ? err.message : 'Gagal menghapus feedback.');
     } finally {
       setSaving(false);
+      setConfirmDelete(false);
     }
   }
 
@@ -154,10 +156,21 @@ export function FeedbackModal({ target, onClose, onSuccess }: FeedbackModalProps
         )}
 
         <div className="modal-foot" style={{ justifyContent: hasExistingNote ? 'space-between' : 'flex-end' }}>
-          {hasExistingNote && (
-            <button type="button" className="btn danger" onClick={handleDeleteFeedback} disabled={saving}>
+          {hasExistingNote && !confirmDelete && (
+            <button type="button" className="btn danger" onClick={() => setConfirmDelete(true)} disabled={saving}>
               Hapus feedback
             </button>
+          )}
+          {hasExistingNote && confirmDelete && (
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              <span style={{ fontSize: 11.5, color: 'var(--red)', fontWeight: 600 }}>Yakin hapus?</span>
+              <button type="button" className="btn sm danger" onClick={handleDeleteFeedback} disabled={saving}>
+                {saving ? 'Menghapus…' : 'Ya, hapus'}
+              </button>
+              <button type="button" className="btn sm ghost" onClick={() => setConfirmDelete(false)} disabled={saving}>
+                Batal
+              </button>
+            </div>
           )}
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" className="btn ghost" onClick={onClose} disabled={saving}>

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import '../globals.css';
 import { apiGet, apiWrite } from '../lib/api';
 import { AddTargetModal } from './target-modal';
+import { ConfirmModal } from './confirm-modal';
 
 type KpiRow = {
   id: number;
@@ -267,6 +268,7 @@ export function TimPage() {
   const { rows, loading, refresh } = useRows();
   const [openIds, setOpenIds] = useState<number[]>([]);
   const [targetModalOpen, setTargetModalOpen] = useState(false);
+  const [confirmRow, setConfirmRow] = useState<KpiRow | null>(null);
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
 
@@ -297,12 +299,12 @@ export function TimPage() {
   }
 
   async function removeTarget(row: KpiRow) {
-    if (!window.confirm(`Hapus target "${row.kpi?.name ?? 'KPI'}" untuk ${row.employee?.name ?? 'pegawai ini'}?`)) return;
     setBusyId(row.id);
     setMsg(null);
     try {
       await apiWrite(`${process.env.API_BASE}/assignments/${row.id}`, 'DELETE', undefined, token());
       setMsg({ type: 'ok', text: `Target "${row.kpi?.name ?? 'KPI'}" berhasil dihapus.` });
+      setConfirmRow(null);
       refresh();
     } catch (e) {
       setMsg({ type: 'err', text: e instanceof Error ? e.message : 'Gagal menghapus target.' });
@@ -430,7 +432,7 @@ export function TimPage() {
                               </button>
                             )}
                             {row.status === 'DRAFT' && (
-                              <button type="button" className="btn sm danger" disabled={busyId === row.id} onClick={() => removeTarget(row)}>
+                              <button type="button" className="btn sm danger" disabled={busyId === row.id} onClick={() => setConfirmRow(row)}>
                                 Hapus
                               </button>
                             )}
@@ -453,6 +455,15 @@ export function TimPage() {
           setMsg({ type: 'ok', text });
           refresh();
         }}
+      />
+
+      <ConfirmModal
+        open={Boolean(confirmRow)}
+        title="Hapus target KPI?"
+        message={`Target "${confirmRow?.kpi?.name ?? 'KPI'}" untuk ${confirmRow?.employee?.name ?? 'pegawai ini'} akan dihapus permanen.`}
+        loading={Boolean(confirmRow && busyId === confirmRow.id)}
+        onCancel={() => setConfirmRow(null)}
+        onConfirm={() => { if (confirmRow) removeTarget(confirmRow); }}
       />
     </div>
   );
