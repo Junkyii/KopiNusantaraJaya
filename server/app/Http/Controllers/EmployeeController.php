@@ -20,18 +20,12 @@ class EmployeeController extends Controller
     public function store(Request $request)
     {
         $user = $request->user();
-        abort_unless(in_array($user->role, ['hrd', 'manager']), 403, 'Hanya HR atau supervisor yang bisa menambah pegawai.');
-        if ($user->role === 'manager') {
-            abort_unless($request->input('role', 'employee') === 'employee', 403, 'Supervisor hanya bisa menambah pegawai biasa.');
-        }
+        abort_unless($user->role === 'hrd', 403, 'Hanya HR yang bisa menambah pegawai.');
         $data = $request->validate([
             'name' => 'required', 'employee_code' => 'required|unique:employees,employee_code',
             'email' => 'required|email|unique:employees,email', 'department_id' => 'required|exists:departments,id',
             'position' => 'required', 'role' => 'required|in:hrd,manager,employee', 'manager_id' => 'nullable|exists:employees,id',
         ]);
-        if ($user->role === 'manager') {
-            $data['manager_id'] = $user->employee_id;
-        }
         $employee = Employee::create($data);
         if (! $user = \App\Models\User::where('email', $data['email'])->first()) {
             $user = \App\Models\User::create([

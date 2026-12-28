@@ -741,33 +741,35 @@ export function PengaturanPage() {
         </div>
       </div>
 
-      <div className="card" style={{ padding: 24, marginBottom: 14 }}>
-        <h3 style={{ fontFamily: 'Space Grotesk', fontSize: 17, margin: '0 0 16px', fontWeight: 600 }}>Tambah pegawai</h3>
-        <div className="form-grid">
-          <label className="field"><span>Nama</span><input className="input" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} /></label>
-          <label className="field"><span>Kode</span><input className="input" value={form.employee_code} onChange={(e) => setForm((f) => ({ ...f, employee_code: e.target.value }))} /></label>
-          <label className="field"><span>Email</span><input className="input" type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} /></label>
-          <label className="field">
-            <span>Divisi</span>
-            <select className="select" value={form.department_id} onChange={(e) => setForm((f) => ({ ...f, department_id: e.target.value }))} style={{ width: '100%' }}>
-              <option value="">Pilih divisi</option>
-              {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-            </select>
-          </label>
-          <label className="field"><span>Jabatan</span><input className="input" value={form.position} onChange={(e) => setForm((f) => ({ ...f, position: e.target.value }))} /></label>
-          <label className="field">
-            <span>Role</span>
-            <select className="select" value={form.role} onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))} style={{ width: '100%' }}>
-              <option value="employee">Pegawai</option>
-              <option value="manager">Supervisor</option>
-              <option value="hrd">HR</option>
-            </select>
-          </label>
+      {user?.role === 'hrd' && (
+        <div className="card" style={{ padding: 24, marginBottom: 14 }}>
+          <h3 style={{ fontFamily: 'Space Grotesk', fontSize: 17, margin: '0 0 16px', fontWeight: 600 }}>Tambah pegawai</h3>
+          <div className="form-grid">
+            <label className="field"><span>Nama</span><input className="input" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} /></label>
+            <label className="field"><span>Kode</span><input className="input" value={form.employee_code} onChange={(e) => setForm((f) => ({ ...f, employee_code: e.target.value }))} /></label>
+            <label className="field"><span>Email</span><input className="input" type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} /></label>
+            <label className="field">
+              <span>Divisi</span>
+              <select className="select" value={form.department_id} onChange={(e) => setForm((f) => ({ ...f, department_id: e.target.value }))} style={{ width: '100%' }}>
+                <option value="">Pilih divisi</option>
+                {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+            </label>
+            <label className="field"><span>Jabatan</span><input className="input" value={form.position} onChange={(e) => setForm((f) => ({ ...f, position: e.target.value }))} /></label>
+            <label className="field">
+              <span>Role</span>
+              <select className="select" value={form.role} onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))} style={{ width: '100%' }}>
+                <option value="employee">Pegawai</option>
+                <option value="manager">Supervisor</option>
+                <option value="hrd">HR</option>
+              </select>
+            </label>
+          </div>
+          <button type="button" className="btn" onClick={createEmployee} disabled={saving}>
+            {saving ? 'Menyimpan…' : 'Simpan pegawai'}
+          </button>
         </div>
-        <button type="button" className="btn" onClick={createEmployee} disabled={saving}>
-          {saving ? 'Menyimpan…' : 'Simpan pegawai'}
-        </button>
-      </div>
+      )}
 
       <div className="card table-panel">
         <div className="table-scroll">
