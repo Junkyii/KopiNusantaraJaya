@@ -7,6 +7,7 @@ type User = { name?: string; role?: string; employee_id?: number | null };
 const NAV = [
   ['Dashboard', '/'],
   ['Input Capaian', '/kpi-saya'],
+  ['Absensi', '/absensi'],
   ['Tim & Penilaian', '/tim'],
   ['Laporan', '/laporan'],
   ['Master KPI', '/library'],
@@ -32,7 +33,7 @@ export function Shell({ children, active }: { children: React.ReactNode; active:
   const visible = user?.role === 'employee'
     ? NAV.filter(([, href]) => !['/tim', '/library', '/pengaturan', '/audit'].includes(href))
     : user?.role === 'manager'
-      ? NAV.filter(([, href]) => href !== '/audit')
+      ? NAV.filter(([, href]) => !['/audit', '/absensi'].includes(href))
       : user ? NAV : [];
 
   function handleLogout() {

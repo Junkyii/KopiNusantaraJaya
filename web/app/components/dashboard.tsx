@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useDashboard, DashboardTeamRow } from '../lib/api';
 import { AddTargetModal } from './target-modal';
 import { FeedbackModal } from './feedback-modal';
-import { BaristaAttendanceCard, HrAttendanceTable } from './attendance-panel';
 import '../globals.css';
 
 type Role = 'hrd' | 'manager' | 'employee';
@@ -356,8 +355,6 @@ export function DashboardContent() {
 
       {role === 'employee' ? (
         <>
-          <BaristaAttendanceCard />
-
           <div className="card" style={{ marginBottom: 14 }}>
             <div className="panel-title">
               <div>
@@ -529,8 +526,6 @@ export function DashboardContent() {
           </div>
         </div>
       )}
-
-      {role === 'hrd' && <HrAttendanceTable />}
 
       <div className="footer-note">Data dari periode penilaian aktif · KPIsys Kopi Nusantara Jaya</div>
 

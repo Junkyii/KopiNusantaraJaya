@@ -129,6 +129,13 @@ export function NavIcon({ name }: { name: string }) {
           <path d="m9 12 2 2 4-4" />
         </svg>
       );
+    case 'Absensi':
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="12" r="9" />
+          <polyline points="12 7 12 12 15 14" />
+        </svg>
+      );
     case 'Logout':
       return (
         <svg {...common}>
