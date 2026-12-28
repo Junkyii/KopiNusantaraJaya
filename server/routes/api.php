@@ -23,6 +23,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('employees', 'App\\Http\\Controllers\\EmployeeController');
     Route::apiResource('kpis', 'App\\Http\\Controllers\\KpiController');
     Route::apiResource('assignments', 'App\\Http\\Controllers\\KpiAssignmentController');
+    Route::apiResource('attendances', 'App\\Http\\Controllers\\AttendanceController')->only(['index', 'store', 'destroy']);
     Route::post('/assignments/{assignment}/attachments', function (Request $request, \App\Models\KpiAssignment $assignment) {
         $request->validate(['file' => 'required|file|max:5120']);
         $path = $request->file('file')->store('attachments');
