@@ -23,36 +23,52 @@ class DashboardController extends Controller
         $scopeAssignments = KpiAssignment::where('period_id', $period->id)
             ->when($user->role === 'manager', fn ($q) => $q->whereHas('employee', fn ($e) => $e->where('manager_id', $user->employee_id)))
             ->when($user->role === 'employee', fn ($q) => $q->where('employee_id', $user->employee_id));
-        $withAssignment = $scopeAssignments->whereNotNull('actual_value')->distinct('employee_id')->count('employee_id');
-        $pendingReview = $scopeAssignments->whereIn('status', ['SUBMITTED', 'REVIEWED'])->count();
-        $avgScore = $scopeAssignments->whereNotNull('score')->avg('score');
+        $withAssignment = (clone $scopeAssignments)->whereNotNull('actual_value')->distinct('employee_id')->count('employee_id');
+        $pendingReview = (clone $scopeAssignments)->whereIn('status', ['SUBMITTED', 'REVIEWED'])->count();
 
-        $grades = ['A' => 0, 'B' => 0, 'C' => 0, 'D' => 0];
-        $scores = $scopeAssignments->whereNotNull('score')
-            ->select('employee_id', DB::raw('SUM(score) as total_score'))
-            ->groupBy('employee_id')
-            ->get();
-        foreach ($scores as $score) {
-            $grade = $score->total_score >= 90 ? 'A' : ($score->total_score >= 75 ? 'B' : ($score->total_score >= 60 ? 'C' : 'D'));
-            $grades[$grade]++;
-        }
+        // Group assignments per employee: prefer active period, fallback to latest scored period for previous employees
+        $activeGroups = (clone $scopeAssignments)
+            ->with(['employee.department', 'kpi'])
+            ->get()
+            ->groupBy('employee_id');
 
-        $team = KpiAssignment::where('period_id', $period->id)
+        $previousGroups = KpiAssignment::where('period_id', '!=', $period->id)
+            ->whereNotNull('score')
             ->when($user->role === 'manager', fn ($q) => $q->whereHas('employee', fn ($e) => $e->where('manager_id', $user->employee_id)))
             ->when($user->role === 'employee', fn ($q) => $q->where('employee_id', $user->employee_id))
             ->with(['employee.department', 'kpi'])
+            ->orderByDesc('period_id')
             ->get()
-            ->groupBy('employee_id')
-            ->map(function ($group, $employeeId) {
+            ->groupBy('employee_id');
+
+        $mergedGroups = $activeGroups->isNotEmpty()
+            ? $activeGroups->union($previousGroups->map(function ($rows) {
+                $latestPeriodId = $rows->first()->period_id;
+                return $rows->where('period_id', $latestPeriodId)->values();
+            }))
+            : $previousGroups->map(function ($rows) {
+                $latestPeriodId = $rows->first()->period_id;
+                return $rows->where('period_id', $latestPeriodId)->values();
+            });
+
+        $grades = ['A' => 0, 'B' => 0, 'C' => 0, 'D' => 0];
+        $team = $mergedGroups
+            ->map(function ($group) use (&$grades) {
                 $total = round($group->sum('score'), 1);
                 $employee = $group->first()->employee;
+                if (! $employee) {
+                    return null;
+                }
                 $statuses = $group->pluck('status')->unique()->count();
                 $status = $group->count() === $statuses
                     ? $group->first()->status
                     : ($group->contains(fn ($a) => in_array($a->status, ['SUBMITTED', 'REVIEWED'])) ? 'MIXED' : 'DRAFT');
                 $grade = $total >= 90 ? 'A' : ($total >= 75 ? 'B' : ($total >= 60 ? 'C' : 'D'));
+                if ($group->contains(fn ($a) => $a->score !== null)) {
+                    $grades[$grade]++;
+                }
                 return [
-                    'employee' => $employee?->only(['id', 'name', 'position', 'employee_code']) + ['department' => $employee?->department?->name ?? ''],
+                    'employee' => $employee->only(['id', 'name', 'position', 'employee_code']) + ['department' => $employee->department?->name ?? ''],
                     'total_score' => $total,
                     'grade' => $grade,
                     'status' => $status,
@@ -65,7 +81,12 @@ class DashboardController extends Controller
                         'note' => $a->note,
                     ])->values(),
                 ];
-            })->values();
+            })
+            ->filter()
+            ->values();
+
+        $scoredTotals = $team->filter(fn ($row) => $row['total_score'] > 0)->pluck('total_score');
+        $avgScore = $scoredTotals->isNotEmpty() ? round((float) $scoredTotals->avg(), 1) : 0;
 
         $feedbacks = KpiAssignment::where('period_id', $period->id)
             ->whereNotNull('note')
