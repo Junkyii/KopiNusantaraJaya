@@ -51,14 +51,29 @@ class EmployeeController extends Controller
             'name' => 'sometimes|required', 'position' => 'sometimes|required',
             'department_id' => 'sometimes|exists:departments,id',
             'manager_id' => 'nullable|exists:employees,id', 'is_active' => 'sometimes|boolean',
+            'deactivation_requested' => 'sometimes|boolean',
         ];
         if ($user->role === 'hrd') {
             $rules['role'] = 'sometimes|in:hrd,manager,employee';
         } elseif ($user->role === 'manager') {
             abort_if(request()->input('role') !== null && $request->input('role') !== $employee->role, 403, 'Supervisor tidak bisa mengubah role.');
         }
-        $before = $employee->only(['name', 'position', 'department_id', 'role', 'manager_id']);
-        $employee->update($request->validate($rules));
+        $validated = $request->validate($rules);
+
+        if ($user->role === 'manager' && array_key_exists('is_active', $validated)) {
+            if (! $validated['is_active']) {
+                // Supervisor deactivation requires HR approval
+                unset($validated['is_active']);
+                $validated['deactivation_requested'] = true;
+            } else {
+                $validated['deactivation_requested'] = false;
+            }
+        } elseif ($user->role === 'hrd' && array_key_exists('is_active', $validated)) {
+            $validated['deactivation_requested'] = false;
+        }
+
+        $before = $employee->only(['name', 'position', 'department_id', 'role', 'manager_id', 'is_active', 'deactivation_requested']);
+        $employee->update($validated);
         \App\Models\AuditLog::create(['user_id' => $request->user()->id, 'action' => 'employee.update', 'target_type' => 'Employee', 'target_id' => $employee->id, 'details' => ['before' => $before, 'after' => $employee->fresh()->only(array_keys($before))]]);
         return $employee;
     }

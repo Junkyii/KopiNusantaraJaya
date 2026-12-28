@@ -6,7 +6,7 @@ import { ConfirmModal } from './confirm-modal';
 
 type PeriodRow = { id: number; name: string; type: string; start_date: string; end_date: string; deadline_input: string; deadline_review: string; status: string; capping_percent: string };
 type AuditRow = { id: number; action: string; target_type?: string; target_id?: number | null; details: Record<string, unknown> | null; created_at: string; user?: { name: string } | null };
-type EmployeeRow = { id: number; name: string; employee_code: string; email: string; department_id: number; position: string; role: string; manager_id: number | null; is_active?: boolean; department?: { name: string } };
+type EmployeeRow = { id: number; name: string; employee_code: string; email: string; department_id: number; position: string; role: string; manager_id: number | null; is_active?: boolean; deactivation_requested?: boolean; department?: { name: string } };
 type DeptRow = { id: number; name: string };
 type KpiRow = { id: number; code: string; name: string; unit: string; kpi_type: string; default_target: string; default_weight: string; category?: string; frequency?: string; is_active?: boolean };
 
@@ -679,10 +679,36 @@ export function PengaturanPage() {
     try {
       const next = !emp.is_active;
       await apiWrite(`${process.env.API_BASE}/employees/${emp.id}`, 'PATCH', { is_active: next }, token());
-      setMsg({ type: 'ok', text: `Akun "${emp.name}" ${next ? 'diaktifkan' : 'dinonaktifkan'}.` });
+      if (!next && user?.role === 'manager') {
+        setMsg({ type: 'ok', text: `Pengajuan penonaktifan "${emp.name}" dikirim, menunggu persetujuan HR.` });
+      } else {
+        setMsg({ type: 'ok', text: `Akun "${emp.name}" ${next ? 'diaktifkan' : 'dinonaktifkan'}.` });
+      }
       loadEmployees();
     } catch (e) {
       setMsg({ type: 'err', text: e instanceof Error ? e.message : 'Gagal mengubah status.' });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleDeactivationApproval(emp: EmployeeRow, approve: boolean) {
+    setBusyId(emp.id);
+    setMsg(null);
+    try {
+      const body = approve
+        ? { is_active: false, deactivation_requested: false }
+        : { deactivation_requested: false };
+      await apiWrite(`${process.env.API_BASE}/employees/${emp.id}`, 'PATCH', body, token());
+      setMsg({
+        type: 'ok',
+        text: approve
+          ? `Penonaktifan "${emp.name}" disetujui oleh HR.`
+          : `Pengajuan penonaktifan "${emp.name}" ditolak.`,
+      });
+      loadEmployees();
+    } catch (e) {
+      setMsg({ type: 'err', text: e instanceof Error ? e.message : 'Gagal memproses persetujuan.' });
     } finally {
       setBusyId(null);
     }
@@ -792,16 +818,31 @@ export function PengaturanPage() {
                   <td>{emp.department?.name ?? '—'}</td>
                   <td>{roleLabel[emp.role] ?? emp.role}</td>
                   <td>
-                    <span className={'pill ' + (emp.is_active ? 'green' : 'muted')}>
+                    <span className={'pill ' + (!emp.is_active ? 'muted' : emp.deactivation_requested ? 'orange' : 'green')}>
                       <i className="pill-dot" />
-                      {emp.is_active ? 'Aktif' : 'Nonaktif'}
+                      {!emp.is_active ? 'Nonaktif' : emp.deactivation_requested ? 'Menunggu HR' : 'Aktif'}
                     </span>
                   </td>
                   <td style={{ textAlign: 'right' }}>
                     <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-                      <button type="button" className="btn sm ghost" disabled={busyId === emp.id} onClick={() => toggleActive(emp)}>
-                        {emp.is_active ? 'Nonaktifkan' : 'Aktifkan'}
-                      </button>
+                      {user?.role === 'hrd' && emp.deactivation_requested ? (
+                        <>
+                          <button type="button" className="btn sm danger" disabled={busyId === emp.id} onClick={() => handleDeactivationApproval(emp, true)}>
+                            Setujui Nonaktif
+                          </button>
+                          <button type="button" className="btn sm ghost" disabled={busyId === emp.id} onClick={() => handleDeactivationApproval(emp, false)}>
+                            Tolak
+                          </button>
+                        </>
+                      ) : user?.role === 'manager' && emp.is_active && emp.deactivation_requested ? (
+                        <span style={{ fontSize: 11, color: 'var(--orange)', fontWeight: 600, alignSelf: 'center', paddingRight: 4 }}>
+                          Menunggu persetujuan HR
+                        </span>
+                      ) : (
+                        <button type="button" className="btn sm ghost" disabled={busyId === emp.id} onClick={() => toggleActive(emp)}>
+                          {emp.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                        </button>
+                      )}
                       <button type="button" className="btn sm danger" disabled={busyId === emp.id} onClick={() => setConfirmEmp(emp)}>
                         Hapus
                       </button>
